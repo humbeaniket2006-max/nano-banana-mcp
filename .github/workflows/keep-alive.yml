@@ -1,0 +1,42 @@
+# Pings the Render service's /health endpoint every 10 minutes so the free
+# instance never hits Render's 15-minute idle spin-down.
+#
+# Setup: repo Settings > Secrets and variables > Actions > New repository secret
+#   Name:  RENDER_HEALTH_URL
+#   Value: https://<your-service>.onrender.com/health
+name: Keep Render alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 min (UTC). GitHub may run it a few minutes late.
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /health
+        env:
+          URL: ${{ secrets.RENDER_HEALTH_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            # Skip quietly until the service is deployed, instead of failing every 10 minutes.
+            echo "::notice::RENDER_HEALTH_URL secret is not set yet; skipping ping"
+            exit 0
+          fi
+          # A cold start takes about a minute, so allow long timeouts and retries.
+          status=$(curl -sS -o /tmp/body.txt -w "%{http_code}" \
+            --max-time 90 --retry 4 --retry-delay 15 --retry-all-errors "$URL") || true
+          echo "HTTP $status"
+          cat /tmp/body.txt 2>/dev/null || true
+          if [ "$status" != "200" ]; then
+            echo "::error::Health check failed with HTTP $status"
+            exit 1
+          fi

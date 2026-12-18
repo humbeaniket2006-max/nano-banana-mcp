@@ -1,0 +1,30 @@
+# Render Blueprint for the Nano Banana MCP server (free tier).
+# Deploy: Render dashboard > New > Blueprint > pick this repo > Apply.
+# On first apply Render asks for the two `sync: false` secrets below.
+services:
+  - type: web
+    name: nano-banana-mcp
+    runtime: python
+    plan: free
+    region: singapore          # closest Render region to India; change if you like
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: MCP_TRANSPORT
+        value: http
+      # Free tier disk is wiped on restart/spin-down, so /tmp is fine.
+      - key: NANO_BANANA_OUTPUT_DIR
+        value: /tmp/nano-banana-images
+      - key: NANO_BANANA_MODEL
+        value: gemini-2.5-flash-image
+      # Secrets: entered in the dashboard, never committed.
+      - key: GEMINI_API_KEY
+        sync: false
+      # Make one with: openssl rand -hex 32   (hex keeps it URL-safe for /mcp/<token>)
+      - key: MCP_AUTH_TOKEN
+        sync: false

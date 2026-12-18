@@ -1,0 +1,22 @@
+[project]
+name = "nano-banana-mcp"
+version = "0.1.0"
+description = "MCP server that lets Claude generate and edit images with Google's Nano Banana (Gemini image) models"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=2.0.0,<3",
+    "google-genai>=1.30.0",
+    "pillow>=10.0.0",
+    "httpx>=0.27",
+    "uvicorn>=0.30",
+]
+
+[project.scripts]
+nano-banana-mcp = "server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+include = ["server.py"]
